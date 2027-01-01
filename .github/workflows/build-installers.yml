@@ -122,15 +122,7 @@ jobs:
           
           Set-Location source\marketada_project
           
-          $sourceDir = (Resolve-Path 'dist\portable').Path
-          
-          $outputDir = (Resolve-Path 'dist').Path
-          
-          $sourceDefine = '/DSourceDir="' + $sourceDir + '"'
-          
-          $outputDefine = '/DOutputDir="' + $outputDir + '"'
-          
-          & $iscc '/DAppVersion=1.0.0' $sourceDefine $outputDefine 'installer\blaze.iss'
+          & $iscc '/DAppVersion=1.0.0' '/DSourceDir=..\dist\portable' '/DOutputDir=..\dist' 'installer\blaze.iss'
           
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           
@@ -145,10 +137,6 @@ jobs:
           if-no-files-found: error
           
           retention-days: 30
-
-
-
-
 
 
 
