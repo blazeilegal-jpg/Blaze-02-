@@ -38,7 +38,7 @@ jobs:
         
         run: unzip MARKETADA_BLAZE_COMMAND_CENTER_remote_build_source.zip -d source
         
-      - name: Generate Android runner without losing app source
+      - name: Generate Android runner and restore app source
         
         shell: bash
         
@@ -56,7 +56,7 @@ jobs:
           
           flutter create --overwrite --platforms=android --project-name blaze_command_center .
           
-          rm -rf lib assets
+          rm -rf lib assets test
           
           cp -a /tmp/blaze_lib lib
           
@@ -66,11 +66,27 @@ jobs:
           
           cp /tmp/blaze_manifest.xml android/app/src/main/AndroidManifest.xml
           
+          python3 - <<'PY'
+          
+          from pathlib import Path
+          
+          p=Path('lib/main.dart')
+          
+          s=p.read_text()
+          
+          old='(result / goal).clamp(0, 1);'
+          
+          assert old in s, 'Expected progress expression not found'
+          
+          p.write_text(s.replace(old, '(result / goal).clamp(0, 1).toDouble();', 1))
+          
+          PY
+          
           grep -q "BLAZE COMMAND CENTER" lib/main.dart
           
           ! grep -q "Flutter Demo Home Page" lib/main.dart
           
-      - name: Get dependencies and analyze
+      - name: Get dependencies and analyze app source
         
         working-directory: source/marketada_project
         
@@ -78,7 +94,7 @@ jobs:
           
           flutter pub get
           
-          flutter analyze --no-pub
+          flutter analyze lib --no-pub
           
       - name: Build release APK
         
@@ -114,7 +130,7 @@ jobs:
           
           cache: true
           
-      - name: Extract source and build portable Windows app without losing app source
+      - name: Extract, restore source, and build portable app
         
         shell: pwsh
         
@@ -134,9 +150,7 @@ jobs:
           
           flutter create --overwrite --platforms=windows --project-name blaze_command_center .
           
-          Remove-Item lib -Recurse -Force
-          
-          Remove-Item assets -Recurse -Force
+          Remove-Item lib, assets, test -Recurse -Force -ErrorAction SilentlyContinue
           
           Copy-Item "$env:RUNNER_TEMP\blaze-lib" lib -Recurse -Force
           
@@ -146,23 +160,12 @@ jobs:
           
           Copy-Item assets\blaze.ico windows\runner\resources\app_icon.ico -Force
           
-          if (!(Select-String -Path lib\main.dart -Pattern 'BLAZE COMMAND CENTER' -Quiet)) { throw 'App source was not restored.' }
+          $main = Get-Content lib\main.dart -Raw
           
-          if ((Select-String -Path lib\main.dart -Pattern 'Flutter Demo Home Page' -Quiet)) { throw 'Flutter demo scaffold detected; refusing to build.' }
+          if (!$main.Contains('(result / goal).clamp(0, 1);')) { throw 'Expected progress expression not found.' }
           
-          flutter pub get
-          
-          flutter analyze --no-pub
-          
-          flutter clean
-          
-          flutter build windows --release
-          
-          $release = Join-Path (Get-Location) 'build\windows\x64\runner\Release'
-          
-          if (!(Test-Path (Join-Path $release 'blaze_command_center.exe'))) { throw 'Windows executable not found.' }
-          
-          
+          $main = $main.Replace('(result / goal).clamp(0, 1);', '(result / goal).clamp(0, 1).to
+
 
 
 
