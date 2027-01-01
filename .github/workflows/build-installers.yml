@@ -78,12 +78,39 @@ jobs:
           
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           
+          $setup=(Resolve-Path dist\MARKETADA_BLAZE_COMMAND_CENTER_Setup_Windows_x64.exe).Path
+          
+          Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          
+          $candidates=@("$env:LOCALAPPDATA\Programs\MARKETADA\BLAZE COMMAND CENTER\blaze_command_center.exe", "$env:ProgramFiles\MARKETADA\BLAZE COMMAND CENTER\blaze_command_center.exe", "${env:ProgramFiles(x86)}\MARKETADA\BLAZE COMMAND CENTER\blaze_command_center.exe")
+          
+          $installed=$candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          
+          if (!$installed) { throw "Installed BLAZE executable not found. Tried: $($candidates -join '; ')" }
+          
+          $proc=Start-Process -FilePath $installed -PassThru
+          
+          Start-Sleep -Seconds 8
+          
+          if ($proc.HasExited) { throw "BLAZE app exited during startup (code $($proc.ExitCode))" }
+          
+          Stop-Process -Id $proc.Id -Force
+          
+          Write-Host "INSTALL_AND_STARTUP_TEST_OK: $installed"
+          
           Copy-Item README-WINDOWS.txt dist\README-WINDOWS.txt
           
       - uses: actions/upload-artifact@v4
         
         with: {name: BLAZE-Windows-Installer, path: src/marketada_project/dist/*, if-no-files-found: error, retention-days: 30}
-        
+
+
+
+
+
+
+
+
 
 
 
