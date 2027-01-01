@@ -1,19 +1,13 @@
 name: Build installable apps
 
-
-
 on:
 
   workflow_dispatch:
   
-
-
 permissions:
 
   contents: read
   
-
-
 jobs:
 
   android:
@@ -86,8 +80,6 @@ jobs:
           
           retention-days: 30
           
-
-
   windows:
   
     runs-on: windows-latest
@@ -130,7 +122,15 @@ jobs:
           
           Set-Location source\marketada_project
           
-          & $iscc /DAppVersion="1.0.0" /DSourceDir="dist\portable" /DOutputDir="dist" installer\blaze.iss
+          $sourceDir = (Resolve-Path 'dist\portable').Path
+          
+          $outputDir = (Resolve-Path 'dist').Path
+          
+          $sourceDefine = '/DSourceDir="' + $sourceDir + '"'
+          
+          $outputDefine = '/DOutputDir="' + $outputDir + '"'
+          
+          & $iscc '/DAppVersion=1.0.0' $sourceDefine $outputDefine 'installer\blaze.iss'
           
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           
@@ -145,7 +145,8 @@ jobs:
           if-no-files-found: error
           
           retention-days: 30
-          
+
+
 
 
 
