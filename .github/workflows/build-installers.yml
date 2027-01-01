@@ -1,0 +1,214 @@
+name: Build installable apps
+
+
+
+on:
+
+  workflow_dispatch:
+  
+
+
+permissions:
+
+  contents: read
+  
+
+
+jobs:
+
+  android:
+  
+    runs-on: ubuntu-latest
+    
+    steps:
+    
+      - uses: actions/checkout@v4
+        
+      - uses: actions/setup-java@v4
+        
+        with:
+        
+          distribution: temurin
+          
+          java-version: '17'
+          
+      - uses: subosito/flutter-action@v2
+        
+        with:
+        
+          channel: stable
+          
+          cache: true
+          
+      - name: Extract source
+        
+        run: unzip MARKETADA_BLAZE_COMMAND_CENTER_remote_build_source.zip -d source
+        
+      - name: Generate Android runner
+        
+        shell: bash
+        
+        run: |
+          
+          cd source/marketada_project
+          
+          cp android/app/src/main/AndroidManifest.xml /tmp/blaze_manifest.xml
+          
+          flutter create --overwrite --platforms=android --project-name blaze_command_center .
+          
+          cp /tmp/blaze_manifest.xml android/app/src/main/AndroidManifest.xml
+          
+      - name: Get dependencies and analyze
+        
+        working-directory: source/marketada_project
+        
+        run: |
+          
+          flutter pub get
+          
+          flutter analyze --no-pub
+          
+      - name: Build release APK
+        
+        working-directory: source/marketada_project
+        
+        run: flutter build apk --release
+        
+      - uses: actions/upload-artifact@v4
+        
+        with:
+        
+          name: MARKETADA-BLAZE-COMMAND-CENTER-Android-APK
+          
+          path: source/marketada_project/build/app/outputs/flutter-apk/app-release.apk
+          
+          if-no-files-found: error
+          
+          retention-days: 30
+          
+
+
+  windows:
+  
+    runs-on: windows-latest
+    
+    steps:
+    
+      - uses: actions/checkout@v4
+        
+      - uses: subosito/flutter-action@v2
+        
+        with:
+        
+          channel: stable
+          
+          cache: true
+          
+      - name: Extract source and build portable app
+        
+        shell: pwsh
+        
+        run: |
+          
+          Expand-Archive MARKETADA_BLAZE_COMMAND_CENTER_remote_build_source.zip -DestinationPath source
+          
+          Set-Location source\marketada_project
+          
+          .\scripts\build_portable_windows.ps1
+          
+      - name: Build installer
+        
+        shell: pwsh
+        
+        run: |
+          
+          choco install innosetup --no-progress -y
+          
+          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
+          
+          if (!(Test-Path $iscc)) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
+          
+          Set-Location source\marketada_project
+          
+          & $iscc /DAppVersion="1.0.0" /DSourceDir="dist\portable" /DOutputDir="dist" installer\blaze.iss
+          
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          
+      - uses: actions/upload-artifact@v4
+        
+        with:
+        
+          name: MARKETADA-BLAZE-COMMAND-CENTER-Windows-EXE-and-Portable
+          
+          path: source/marketada_project/dist/*
+          
+          if-no-files-found: error
+          
+          retention-days: 30
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
