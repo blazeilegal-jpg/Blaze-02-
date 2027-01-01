@@ -22,7 +22,7 @@ jobs:
         
         run: |
           
-          Expand-Archive MARKETADA_BLAZE_COMMAND_CENTER_remote_build_source.zip -DestinationPath src
+          Expand-Archive MARKETADA_BLAZE_COMMAND_CENTER_remote_build_source_updated.zip -DestinationPath src
           
           cd src\marketada_project
           
@@ -48,7 +48,7 @@ jobs:
           
           $s=$s.Replace('(result / goal).clamp(0, 1);','(result / goal).clamp(0, 1).toDouble();')
           
-          if ($s.Contains('Flutter Demo Home Page')) { throw 'Flutter demo detected' }
+          if ($s.Contains('Flutter Demo Home Page') -or !$s.Contains('Trocas entre facções')) { throw 'Unexpected app source or missing BLAZE exchange module' }
           
           Set-Content $f $s -Encoding utf8
           
@@ -64,7 +64,7 @@ jobs:
           
           $iss=Get-Content installer\blaze.iss -Raw
           
-          $iss=$iss.Replace('DefaultGroupName=MARKETADA | BLAZE COMMAND CENTER','DefaultGroupName=MARKETADA\BLAZE COMMAND CENTER')
+          $iss=$iss.Replace('MARKETADA | BLAZE COMMAND CENTER','MARKETADA - BLAZE COMMAND CENTER')
           
           Set-Content installer\blaze.iss $iss -Encoding utf8
           
@@ -74,7 +74,7 @@ jobs:
           
           if (!(Test-Path $iscc)) {$iscc='C:\Program Files (x86)\Inno Setup 6\ISCC.exe'}
           
-          & $iscc '/DSourceDir=dist\portable' '/DOutputDir=dist' installer\blaze.iss
+          & $iscc '/DSourceDir=..\dist\portable' '/DOutputDir=..\dist' installer\blaze.iss
           
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           
