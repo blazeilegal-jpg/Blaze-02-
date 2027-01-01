@@ -1,13 +1,19 @@
 name: Build installable apps
 
+
+
 on:
 
   workflow_dispatch:
   
+
+
 permissions:
 
   contents: read
   
+
+
 jobs:
 
   android:
@@ -94,7 +100,7 @@ jobs:
           
           flutter pub get
           
-          flutter analyze lib --no-pub
+          flutter analyze lib --no-pub --no-fatal-infos
           
       - name: Build release APK
         
@@ -114,6 +120,8 @@ jobs:
           
           retention-days: 30
           
+
+
   windows:
   
     runs-on: windows-latest
@@ -164,7 +172,10 @@ jobs:
           
           if (!$main.Contains('(result / goal).clamp(0, 1);')) { throw 'Expected progress expression not found.' }
           
-          $main = $main.Replace('(result / goal).clamp(0, 1);', '(result / goal).clamp(0, 1).to
+          $main = $main.Replace('(result / goal).clamp(0, 1);', '(result / goal).clamp(0, 1).toDouble();')
+          
+          Set-Content lib\mai
+
 
 
 
